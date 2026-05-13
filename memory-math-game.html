@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记忆算术挑战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+
+        /* 开始界面 */
+        .start-screen, .game-screen, .end-screen {
+            display: none;
+        }
+
+        .start-screen.active, .game-screen.active, .end-screen.active {
+            display: block;
+        }
+
+        /* 游戏设置 */
+        .settings {
+            margin: 30px 0;
+        }
+
+        .setting-row {
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .setting-row label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .setting-row input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .setting-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .setting-value {
+            text-align: center;
+            margin-top: 5px;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .difficulty-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .difficulty-btn {
+            padding: 12px 24px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .difficulty-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .difficulty-btn.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        /* 按钮 */
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 游戏界面 */
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        /* 题目显示区 */
+        .questions-area {
+            margin: 30px 0;
+        }
+
+        .current-question {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .question-label {
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+        .memory-question {
+            background: #f0f0f0;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+
+        .memory-question .question-text {
+            font-size: 1.8em;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        /* 答案输入 */
+        .answer-section {
+            margin: 20px 0;
+        }
+
+        .answer-input {
+            width: 150px;
+            padding: 15px;
+            font-size: 1.5em;
+            text-align: center;
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .answer-input:focus {
+            border-color: #667eea;
+        }
+
+        .answer-input.correct {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .answer-input.wrong {
+            border-color: #f44336;
+            background: #ffebee;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .submit-btn {
+            margin-top: 15px;
+            padding: 12px 30px;
+            font-size: 1em;
+        }
+
+        /* 历史题目 */
+        .history-questions {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fafafa;
+            border-radius: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .history-title {
+            font-size: 0.9em;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .history-item {
+            display: inline-block;
+            padding: 5px 12px;
+            margin: 3px;
+            background: white;
+            border-radius: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        /* 倒计时 */
+        .timer {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            margin: 0 auto;
+        }
+
+        .timer svg {
+            transform: rotate(-90deg);
+        }
+
+        .timer-circle {
+            fill: none;
+            stroke: #e0e0e0;
+            stroke-width: 6;
+        }
+
+        .timer-progress {
+            fill: none;
+            stroke: #667eea;
+            stroke-width: 6;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .timer.warning .timer-progress {
+            stroke: #ff9800;
+        }
+
+        .timer.danger .timer-progress {
+            stroke: #f44336;
+        }
+
+        /* 结束界面 */
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .result-score {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .result-stat {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .result-stat-label {
+            font-size: 0.85em;
+            opacity: 0.8;
+        }
+
+        .result-stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .feedback {
+            font-size: 1.3em;
+            margin: 20px 0;
+            font-style: italic;
+        }
+
+        /* 反馈动画 */
+        .feedback-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5em;
+            font-weight: bold;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 1000;
+        }
+
+        .feedback-overlay.show {
+            animation: feedbackPop 0.8s ease-out;
+        }
+
+        .feedback-overlay.correct {
+            color: #4caf50;
+        }
+
+        .feedback-overlay.wrong {
+            color: #f44336;
+        }
+
+        @keyframes feedbackPop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            30% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* 响应式 */
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 20px;
+            }
+
+            .current-question {
+                font-size: 2em;
+                padding: 20px;
+            }
+
+            .memory-question .question-text {
+                font-size: 1.4em;
+            }
+
+            .result-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🧮 记忆算术挑战</h1>
+        <p class="subtitle">记住题目，计算答案，挑战你的大脑！</p>
+
+        <!-- 开始界面 -->
+        <div class="start-screen active">
+            <div class="settings">
+                <div class="setting-row">
+                    <label>难度选择</label>
+                    <div class="difficulty-btns">
+                        <button class="difficulty-btn" data-difficulty="easy">简单</button>
+                        <button class="difficulty-btn selected" data-difficulty="medium">中等</button>
+                        <button class="difficulty-btn" data-difficulty="hard">困难</button>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <label>题目数量: <span id="questionsValue">10</span></label>
+                    <input type="range" id="questionsCount" min="5" max="30" value="10">
+                </div>
+
+                <div class="setting-row">
+                    <label>每题时间: <span id="timeValue">15</span>秒</label>
+                    <input type="range" id="timePerQuestion" min="10" max="30" value="15">
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="startBtn">开始游戏</button>
+        </div>
+
+        <!-- 游戏界面 -->
+        <div class="game-screen">
+            <div class="stats-bar">
+                <div class="stat">
+                    <div class="stat-label">得分</div>
+                    <div class="stat-value" id="currentScore">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">轮次</div>
+                    <div class="stat-value"><span id="currentQ">1</span>/<span id="totalQ">10</span></div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">连击</div>
+                    <div class="stat-value" id="streak">0</div>
+                </div>
+            </div>
+
+            <div class="questions-area">
+                <div class="current-question">
+                    <div class="question-label">当前题目（请记住）</div>
+                    <div id="currentQuestionText">8 + 7 = ?</div>
+                </div>
+
+                <div class="memory-question">
+                    <div class="question-label">请回答两题前的题目</div>
+                    <div class="question-text" id="memoryQuestionText">5 + 3 = ?</div>
+                    <div class="answer-section">
+                        <input type="number" class="answer-input" id="answerInput" placeholder="?">
+                        <button class="btn btn-primary submit-btn" id="submitBtn">提交</button>
+                    </div>
+                </div>
+
+                <div class="timer" id="timer">
+                    <svg width="80" height="80">
+                        <circle class="timer-circle" cx="40" cy="40" r="35"/>
+                        <circle class="timer-progress" id="timerProgress" cx="40" cy="40" r="35"
+                                stroke-dasharray="220" stroke-dashoffset="0"/>
+                    </svg>
+                    <div class="timer-text" id="timerText">15</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结束界面 -->
+        <div class="end-screen">
+            <div class="result-card">
+                <div>最终得分</div>
+                <div class="result-score" id="finalScore">0</div>
+                <div class="feedback" id="finalFeedback">不错哦！</div>
+            </div>
+
+            <div class="result-stats">
+                <div class="result-stat">
+                    <div class="result-stat-label">正确题数</div>
+                    <div class="result-stat-value" id="correctCount">0</div>
+                </div>
+                <div class="result-stat">
+                    <div class="result-stat-label">错误题数</div>
+                    <div class="result-stat-value" id="wrongCount">0</div>
+                </div>
+                <div class="result-stat">
+                    <div class="result-stat-label">最高连击</div>
+                    <div class="result-stat-value" id="maxStreak">0</div>
+                </div>
+                <div class="result-stat">
+                    <div class="result-stat-label">平均用时</div>
+                    <div class="result-stat-value" id="avgTime">0s</div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="restartBtn">再来一局</button>
+        </div>
+    </div>
+
+    <div class="feedback-overlay" id="feedbackOverlay"></div>
+
+    <script>
+        // 游戏状态
+        const gameState = {
+            questions: [],
+            currentQuestionIndex: 0,
+            score: 0,
+            streak: 0,
+            maxStreak: 0,
+            correctCount: 0,
+            wrongCount: 0,
+            timeLeft: 15,
+            totalTimePerQuestion: 15,
+            timerInterval: null,
+            questionStartTime: 0,
+            allResponseTimes: [],
+            difficulty: 'medium',
+            totalQuestions: 10
+        };
+
+        // 难度配置
+        const difficultySettings = {
+            easy: { min: 1, max: 10, operations: ['+', '-'], bonus: 1 },
+            medium: { min: 5, max: 20, operations: ['+', '-', '×'], bonus: 1.5 },
+            hard: { min: 10, max: 50, operations: ['+', '-', '×', '÷'], bonus: 2 }
+        };
+
+        // DOM 元素
+        const elements = {
+            startScreen: document.querySelector('.start-screen'),
+            gameScreen: document.querySelector('.game-screen'),
+            endScreen: document.querySelector('.end-screen'),
+            startBtn: document.getElementById('startBtn'),
+            restartBtn: document.getElementById('restartBtn'),
+            submitBtn: document.getElementById('submitBtn'),
+            answerInput: document.getElementById('answerInput'),
+            currentQuestionText: document.getElementById('currentQuestionText'),
+            memoryQuestionText: document.getElementById('memoryQuestionText'),
+            currentScore: document.getElementById('currentScore'),
+            currentQ: document.getElementById('currentQ'),
+            totalQ: document.getElementById('totalQ'),
+            streak: document.getElementById('streak'),
+            timerProgress: document.getElementById('timerProgress'),
+            timerText: document.getElementById('timerText'),
+            timer: document.getElementById('timer'),
+            feedbackOverlay: document.getElementById('feedbackOverlay'),
+            difficultyBtns: document.querySelectorAll('.difficulty-btn'),
+            questionsCount: document.getElementById('questionsCount'),
+            questionsValue: document.getElementById('questionsValue'),
+            timePerQuestion: document.getElementById('timePerQuestion'),
+            timeValue: document.getElementById('timeValue')
+        };
+
+        // 生成算术题
+        function generateQuestion() {
+            const settings = difficultySettings[gameState.difficulty];
+            const operation = settings.operations[Math.floor(Math.random() * settings.operations.length)];
+            let a, b, answer, question;
+
+            switch (operation) {
+                case '+':
+                    a = random(settings.min, settings.max);
+                    b = random(settings.min, settings.max);
+                    answer = a + b;
+                    question = `${a} + ${b}`;
+                    break;
+                case '-':
+                    a = random(settings.min, settings.max);
+                    b = random(settings.min, Math.min(a, settings.max));
+                    answer = a - b;
+                    question = `${a} - ${b}`;
+                    break;
+                case '×':
+                    a = random(2, Math.floor(settings.max / 2));
+                    b = random(2, Math.floor(settings.max / 2));
+                    answer = a * b;
+                    question = `${a} × ${b}`;
+                    break;
+                case '÷':
+                    b = random(2, Math.floor(Math.sqrt(settings.max)));
+                    answer = random(settings.min, Math.floor(settings.max / b));
+                    a = b * answer;
+                    question = `${a} ÷ ${b}`;
+                    break;
+            }
+
+            return { question, answer };
+        }
+
+        function random(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // 生成所有题目
+        function generateQuestions() {
+            gameState.questions = [];
+            for (let i = 0; i < gameState.totalQuestions; i++) {
+                gameState.questions.push(generateQuestion());
+            }
+        }
+
+        // 开始游戏
+        function startGame() {
+            // 重置状态
+            gameState.currentQuestionIndex = 0;
+            gameState.score = 0;
+            gameState.streak = 0;
+            gameState.maxStreak = 0;
+            gameState.correctCount = 0;
+            gameState.wrongCount = 0;
+            gameState.allResponseTimes = [];
+
+            generateQuestions();
+
+            // 切换界面
+            elements.startScreen.classList.remove('active');
+            elements.endScreen.classList.remove('active');
+            elements.gameScreen.classList.add('active');
+
+            // 显示第一题
+            showQuestion();
+
+            // 前两题特殊处理：没有记忆题，只显示当前题
+            elements.memoryQuestionText.parentElement.style.display = 'none';
+            elements.answerInput.value = '';
+            elements.answerInput.focus();
+
+            // 开始倒计时
+            startTimer();
+        }
+
+        // 加密题目（遮住数字和运算符）
+        function maskQuestion(question) {
+            return question.replace(/\d+/g, '●').replace(/[+\-×÷]/g, '?');
+        }
+
+        // 显示题目
+        function showQuestion() {
+            elements.currentScore.textContent = gameState.score;
+            elements.streak.textContent = gameState.streak;
+
+            // 正常阶段：还有题目要显示
+            if (gameState.currentQuestionIndex < gameState.totalQuestions) {
+                const currentQ = gameState.questions[gameState.currentQuestionIndex];
+                elements.currentQuestionText.textContent = `${currentQ.question} = ?`;
+                elements.currentQuestionText.style.display = 'block';
+
+                elements.currentQ.textContent = gameState.currentQuestionIndex + 1;
+                elements.totalQ.textContent = gameState.totalQuestions + 2; // 包括两轮答题
+
+                // 从第三题开始，显示加密后的记忆题（回答两题前的题目）
+                if (gameState.currentQuestionIndex > 1) {
+                    const memoryQ = gameState.questions[gameState.currentQuestionIndex - 2];
+                    const maskedQuestion = maskQuestion(memoryQ.question);
+                    elements.memoryQuestionText.textContent = `${maskedQuestion} = ?`;
+                    elements.memoryQuestionText.parentElement.style.display = 'block';
+                } else {
+                    // 前两题不显示记忆题
+                    elements.memoryQuestionText.parentElement.style.display = 'none';
+                }
+            }
+            // 答题阶段：所有题目已显示完，只回答剩余题目
+            else {
+                // 隐藏当前题目区域
+                elements.currentQuestionText.style.display = 'none';
+
+                // 计算轮次和要回答的题目索引
+                const answerRound = gameState.currentQuestionIndex - gameState.totalQuestions; // 0 或 1
+                const memoryIndex = gameState.totalQuestions - 2 + answerRound;
+                const memoryQ = gameState.questions[memoryIndex];
+                const maskedQuestion = maskQuestion(memoryQ.question);
+
+                elements.memoryQuestionText.textContent = `${maskedQuestion} = ?`;
+                elements.memoryQuestionText.parentElement.style.display = 'block';
+
+                elements.currentQ.textContent = gameState.currentQuestionIndex + 1;
+                elements.totalQ.textContent = gameState.totalQuestions + 2;
+            }
+
+            gameState.questionStartTime = Date.now();
+        }
+
+        // 提交答案
+        function submitAnswer() {
+            // 立即清除计时器，防止重复触发
+            clearInterval(gameState.timerInterval);
+
+            // 前两题特殊处理：直接进入下一题，不判对错
+            if (gameState.currentQuestionIndex < 2) {
+                goToNextQuestion();
+                return;
+            }
+
+            const userAnswer = parseInt(elements.answerInput.value) || 0; // 超时或空答案视为0
+
+            // 计算要回答的题目索引
+            let memoryIndex;
+            if (gameState.currentQuestionIndex < gameState.totalQuestions) {
+                // 正常阶段：回答两题前的题目
+                memoryIndex = gameState.currentQuestionIndex - 2;
+            } else {
+                // 答题阶段：回答剩余题目
+                const answerRound = gameState.currentQuestionIndex - gameState.totalQuestions;
+                memoryIndex = gameState.totalQuestions - 2 + answerRound;
+            }
+
+            const memoryQ = gameState.questions[memoryIndex];
+            const isCorrect = userAnswer === memoryQ.answer;
+
+            // 记录响应时间
+            const responseTime = (Date.now() - gameState.questionStartTime) / 1000;
+            gameState.allResponseTimes.push(responseTime);
+
+            if (isCorrect) {
+                handleCorrect();
+            } else {
+                handleWrong();
+            }
+
+            // 准备下一题或结束游戏
+            setTimeout(goToNextQuestion, 500);
+        }
+
+        // 进入下一题
+        function goToNextQuestion() {
+            gameState.currentQuestionIndex++;
+
+            // 总共需要完成 totalQuestions + 2 轮（答题轮数 = 题目数 + 2）
+            if (gameState.currentQuestionIndex >= gameState.totalQuestions + 2) {
+                endGame();
+            } else {
+                showQuestion();
+                elements.answerInput.value = '';
+                elements.answerInput.focus();
+                resetTimer();
+            }
+        }
+
+        // 处理正确答案
+        function handleCorrect() {
+            gameState.correctCount++;
+            gameState.streak++;
+            gameState.maxStreak = Math.max(gameState.maxStreak, gameState.streak);
+
+            // 计算得分：基础分 + 连击奖励 + 时间奖励
+            const timeBonus = Math.max(0, Math.floor((gameState.timeLeft / gameState.totalTimePerQuestion) * 50));
+            const streakBonus = Math.min(gameState.streak * 10, 100);
+            const difficultyBonus = difficultySettings[gameState.difficulty].bonus;
+            const points = Math.floor((100 + timeBonus + streakBonus) * difficultyBonus);
+
+            gameState.score += points;
+
+            elements.answerInput.classList.add('correct');
+            setTimeout(() => elements.answerInput.classList.remove('correct'), 500);
+
+            showFeedback('✓', true);
+        }
+
+        // 处理错误答案
+        function handleWrong() {
+            gameState.wrongCount++;
+            gameState.streak = 0;
+
+            elements.answerInput.classList.add('wrong');
+            setTimeout(() => elements.answerInput.classList.remove('wrong'), 500);
+
+            showFeedback('✗', false);
+        }
+
+        // 显示反馈
+        function showFeedback(text, isCorrect) {
+            elements.feedbackOverlay.textContent = text;
+            elements.feedbackOverlay.className = `feedback-overlay show ${isCorrect ? 'correct' : 'wrong'}`;
+
+            setTimeout(() => {
+                elements.feedbackOverlay.classList.remove('show');
+            }, 800);
+        }
+
+        // 计时器
+        function startTimer() {
+            gameState.timeLeft = gameState.totalTimePerQuestion;
+            updateTimerDisplay();
+
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                updateTimerDisplay();
+
+                if (gameState.timeLeft <= 0) {
+                    // 超时自动提交
+                    submitAnswer();
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(gameState.timerInterval);
+            gameState.timeLeft = gameState.totalTimePerQuestion;
+            updateTimerDisplay();
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                updateTimerDisplay();
+
+                if (gameState.timeLeft <= 0) {
+                    submitAnswer();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            elements.timerText.textContent = gameState.timeLeft;
+
+            // 更新圆环进度
+            const circumference = 2 * Math.PI * 35;
+            const offset = circumference * (1 - gameState.timeLeft / gameState.totalTimePerQuestion);
+            elements.timerProgress.style.strokeDashoffset = offset;
+
+            // 更新颜色
+            elements.timer.classList.remove('warning', 'danger');
+            if (gameState.timeLeft <= 5) {
+                elements.timer.classList.add('danger');
+            } else if (gameState.timeLeft <= 10) {
+                elements.timer.classList.add('warning');
+            }
+        }
+
+        // 结束游戏
+        function endGame() {
+            clearInterval(gameState.timerInterval);
+
+            elements.gameScreen.classList.remove('active');
+            elements.endScreen.classList.add('active');
+
+            // 显示结果
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('correctCount').textContent = gameState.correctCount;
+            document.getElementById('wrongCount').textContent = gameState.wrongCount;
+            document.getElementById('maxStreak').textContent = gameState.maxStreak;
+
+            const avgTime = gameState.allResponseTimes.length > 0
+                ? (gameState.allResponseTimes.reduce((a, b) => a + b, 0) / gameState.allResponseTimes.length).toFixed(1)
+                : 0;
+            document.getElementById('avgTime').textContent = `${avgTime}s`;
+
+            // 根据表现给出评价
+            const accuracy = gameState.correctCount / gameState.totalQuestions;
+            let feedback;
+            if (accuracy >= 0.9) feedback = '🏆 太厉害了！简直是数学天才！';
+            else if (accuracy >= 0.7) feedback = '👏 非常出色！继续保持！';
+            else if (accuracy >= 0.5) feedback = '💪 不错的表现，再接再厉！';
+            else feedback = '🎯 继续练习，你会更好的！';
+
+            document.getElementById('finalFeedback').textContent = feedback;
+        }
+
+        // 事件监听
+        elements.startBtn.addEventListener('click', startGame);
+        elements.restartBtn.addEventListener('click', startGame);
+
+        elements.submitBtn.addEventListener('click', submitAnswer);
+        elements.answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                submitAnswer();
+            }
+        });
+
+        // 难度选择
+        elements.difficultyBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                elements.difficultyBtns.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameState.difficulty = btn.dataset.difficulty;
+            });
+        });
+
+        // 滑块控制
+        elements.questionsCount.addEventListener('input', (e) => {
+            elements.questionsValue.textContent = e.target.value;
+            gameState.totalQuestions = parseInt(e.target.value);
+        });
+
+        elements.timePerQuestion.addEventListener('input', (e) => {
+            elements.timeValue.textContent = e.target.value;
+            gameState.totalTimePerQuestion = parseInt(e.target.value);
+        });
+    </script>
+</body>
+</html>
